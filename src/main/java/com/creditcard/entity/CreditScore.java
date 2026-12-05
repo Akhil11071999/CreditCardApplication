@@ -10,8 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "credit_scores")
 public class CreditScore {
@@ -20,37 +18,27 @@ public class CreditScore {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "score_value")
-    private Integer scoreValue;
-
-    @Column(nullable = false)
-    private String source;
-
-    @Column(name = "evaluated_at", nullable = false)
-    private LocalDateTime evaluatedAt = LocalDateTime.now();
-
-    @Column(nullable = false)
-    private boolean successful;
-
-    @Column(name = "response_message")
-    private String responseMessage;
-
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "application_id", nullable = false, unique = true)
-    private CreditCardApplication application;
+    @JoinColumn(name = "customer_id", nullable = false, unique = true)
+    private Customer customer;
+
+    @Column(name = "credit_score")
+    private Integer creditScore;
+
+    @Column(name = "score_source")
+    private String scoreSource;
+
+    @Column(name = "cards_held", nullable = false)
+    private Integer cardsHeld = 0;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public Integer getScoreValue() { return scoreValue; }
-    public void setScoreValue(Integer scoreValue) { this.scoreValue = scoreValue; }
-    public String getSource() { return source; }
-    public void setSource(String source) { this.source = source; }
-    public LocalDateTime getEvaluatedAt() { return evaluatedAt; }
-    public void setEvaluatedAt(LocalDateTime evaluatedAt) { this.evaluatedAt = evaluatedAt; }
-    public boolean isSuccessful() { return successful; }
-    public void setSuccessful(boolean successful) { this.successful = successful; }
-    public String getResponseMessage() { return responseMessage; }
-    public void setResponseMessage(String responseMessage) { this.responseMessage = responseMessage; }
-    public CreditCardApplication getApplication() { return application; }
-    public void setApplication(CreditCardApplication application) { this.application = application; }
+    public Customer getCustomer() { return customer; }
+    public void setCustomer(Customer customer) { this.customer = customer; }
+    public Integer getCreditScore() { return creditScore; }
+    public void setCreditScore(Integer creditScore) { this.creditScore = creditScore; }
+    public String getScoreSource() { return scoreSource; }
+    public void setScoreSource(String scoreSource) { this.scoreSource = scoreSource; }
+    public Integer getCardsHeld() { return cardsHeld; }
+    public void setCardsHeld(Integer cardsHeld) { this.cardsHeld = cardsHeld; }
 }
