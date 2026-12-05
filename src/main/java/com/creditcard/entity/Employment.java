@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "employment_details")
+@Table(name = "legacy_employment_details")
 public class Employment {
 
     @Id
