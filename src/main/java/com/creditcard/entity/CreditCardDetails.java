@@ -39,6 +39,9 @@ public class CreditCardDetails {
     @Column(name = "card_type")
     private String cardType;
 
+    @Column(name = "card_network", nullable = false)
+    private String cardNetwork = "VISA";
+
     private Boolean status = false;
 
     @Column(name = "card_limit")
@@ -64,4 +67,6 @@ public class CreditCardDetails {
     public void setStatus(Boolean status) { this.status = status; }
     public Long getCardLimit() { return cardLimit; }
     public void setCardLimit(Long cardLimit) { this.cardLimit = cardLimit; }
+    public String getCardNetwork() { return cardNetwork; }
+    public void setCardNetwork(String cardNetwork) { this.cardNetwork = cardNetwork; }
 }

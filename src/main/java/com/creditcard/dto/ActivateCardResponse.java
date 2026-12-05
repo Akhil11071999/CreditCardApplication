@@ -9,6 +9,7 @@ public class ActivateCardResponse {
     private Integer cvv;
     private LocalDateTime cardExpiry;
     private Boolean status;
+    private String cardNetwork;
 
     public Long getCardNumber() { return cardNumber; }
     public void setCardNumber(Long cardNumber) { this.cardNumber = cardNumber; }
@@ -22,4 +23,6 @@ public class ActivateCardResponse {
     public void setCardExpiry(LocalDateTime cardExpiry) { this.cardExpiry = cardExpiry; }
     public Boolean getStatus() { return status; }
     public void setStatus(Boolean status) { this.status = status; }
+    public String getCardNetwork() { return cardNetwork; }
+    public void setCardNetwork(String cardNetwork) { this.cardNetwork = cardNetwork; }
 }

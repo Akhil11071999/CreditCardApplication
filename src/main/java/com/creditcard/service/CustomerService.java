@@ -5,6 +5,9 @@ import com.creditcard.dto.ActivateCardResponse;
 import com.creditcard.dto.CustomerCreateRequest;
 import com.creditcard.dto.CustomerCreateResponse;
 import com.creditcard.dto.CustomerResponse;
+import com.creditcard.dto.ResetPinRequest;
+import com.creditcard.dto.ResetPinResponse;
+import com.creditcard.dto.CreditScoreValidationResponse;
 import com.creditcard.entity.ApplicationDetails;
 import com.creditcard.entity.CreditCardDetails;
 import com.creditcard.entity.CreditScore;
@@ -12,6 +15,8 @@ import com.creditcard.entity.Customer;
 import com.creditcard.entity.EmploymentDetails;
 import com.creditcard.entity.IdentityDocument;
 import com.creditcard.entity.UserEvent;
+import com.creditcard.exception.BusinessRuleException;
+import com.creditcard.exception.ResourceNotFoundException;
 import com.creditcard.repository.ApplicationDetailsRepository;
 import com.creditcard.repository.CreditCardDetailsRepository;
 import com.creditcard.repository.CreditScoreRepository;
@@ -135,7 +140,7 @@ public class CustomerService {
 
     public CustomerResponse getCustomer(Long id) {
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Customer not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + id));
         Integer score = creditScoreRepository.findByCustomerId(id)
                 .map(CreditScore::getCreditScore)
                 .orElse(null);
@@ -151,10 +156,10 @@ public class CustomerService {
     @Transactional
     public ActivateCardResponse activateCard(ActivateCardRequest request) {
         ApplicationDetails application = applicationRepository.findById(request.getApplicationId())
-                .orElseThrow(() -> new RuntimeException("Application not found: " + request.getApplicationId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found: " + request.getApplicationId()));
 
         Customer customer = customerRepository.findByEmail(application.getEmail())
-                .orElseThrow(() -> new RuntimeException("Customer not found for application"));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found for application"));
 
         Integer score = creditScoreRepository.findByCustomerId(customer.getId())
                 .map(CreditScore::getCreditScore)
@@ -168,6 +173,7 @@ public class CustomerService {
         card.setCvv(random.nextInt(900) + 100);
         card.setCreditPin(random.nextInt(9000) + 1000);
         card.setCardExpiry(LocalDateTime.now().plusYears(5));
+        card.setCardNetwork("VISA");
 
         if (score != null && score >= 500) {
             card.setCardType("PLATINUM");
@@ -195,6 +201,59 @@ public class CustomerService {
         response.setCvv(card.getCvv());
         response.setCardExpiry(card.getCardExpiry());
         response.setStatus(card.getStatus());
+        response.setCardNetwork(card.getCardNetwork());
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public CreditScoreValidationResponse validateCreditScore(Long customerId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + customerId));
+
+        CreditScore creditScore = creditScoreRepository.findByCustomerId(customerId)
+                .orElse(null);
+
+        if (creditScore == null) {
+            EmploymentDetails employment = employmentRepository.findAll().stream()
+                    .filter(item -> item.getCustomer().getId().equals(customerId))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessRuleException("Employment details are required to calculate credit score"));
+
+            int cardsHeld = 0;
+            int calculatedScore = calculateCreditScore(employment.getAnnualSalary(), cardsHeld);
+            creditScore = new CreditScore();
+            creditScore.setCustomer(customer);
+            creditScore.setCardsHeld(cardsHeld);
+            creditScore.setCreditScore(calculatedScore);
+            creditScore.setScoreSource("APPLICATION-RULES");
+            creditScore = creditScoreRepository.save(creditScore);
+        }
+
+        CreditScoreValidationResponse response = new CreditScoreValidationResponse();
+        response.setCustomerId(customerId);
+        response.setCreditScore(creditScore.getCreditScore());
+        response.setScoreSource(creditScore.getScoreSource());
+        response.setCardsHeld(creditScore.getCardsHeld());
+        response.setStatus("VALIDATED");
+        return response;
+    }
+
+    @Transactional
+    public ResetPinResponse resetPin(ResetPinRequest request) {
+        CreditCardDetails card = creditCardRepository.findById(request.getApplicationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Credit card not found for application: " + request.getApplicationId()));
+
+        if (!Boolean.TRUE.equals(card.getStatus())) {
+            throw new BusinessRuleException("Credit card is not active");
+        }
+
+        card.setCreditPin(request.getNewPin());
+        creditCardRepository.save(card);
+
+        ResetPinResponse response = new ResetPinResponse();
+        response.setApplicationId(request.getApplicationId());
+        response.setStatus("SUCCESS");
+        response.setMessage("Credit card PIN reset successfully");
         return response;
     }
 

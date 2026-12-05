@@ -5,6 +5,10 @@ import com.creditcard.dto.ActivateCardResponse;
 import com.creditcard.dto.CustomerCreateRequest;
 import com.creditcard.dto.CustomerCreateResponse;
 import com.creditcard.dto.CustomerResponse;
+import com.creditcard.dto.CreditScoreValidationRequest;
+import com.creditcard.dto.CreditScoreValidationResponse;
+import com.creditcard.dto.ResetPinRequest;
+import com.creditcard.dto.ResetPinResponse;
 import com.creditcard.service.CustomerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -47,5 +51,27 @@ public class CustomerController {
     public ResponseEntity<ActivateCardResponse> activateCard(
             @Valid @RequestBody ActivateCardRequest request) {
         return ResponseEntity.ok(customerService.activateCard(request));
+    }
+
+    @PostMapping("/validate-credit-score")
+    public ResponseEntity<CreditScoreValidationResponse> validateCreditScore(
+            @Valid @RequestBody CreditScoreValidationRequest request) {
+        return ResponseEntity.ok(customerService.validateCreditScore(request));
+    }
+
+    @PostMapping("/credit-score/validate/{customerId}")
+    public ResponseEntity<CreditScoreValidationResponse> validateCreditScore(@PathVariable Long customerId) {
+        return ResponseEntity.ok(customerService.validateCreditScore(customerId));
+    }
+
+    @PostMapping("/reset-pin")
+    public ResponseEntity<ResetPinResponse> resetPin(
+            @Valid @RequestBody ResetPinRequest request) {
+        return ResponseEntity.ok(customerService.resetPin(request));
+    }
+
+    @PostMapping("/cards/reset-pin")
+    public ResponseEntity<ResetPinResponse> resetPin(@Valid @RequestBody ResetPinRequest request) {
+        return ResponseEntity.ok(customerService.resetPin(request));
     }
 }

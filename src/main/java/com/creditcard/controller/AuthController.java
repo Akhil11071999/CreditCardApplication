@@ -4,6 +4,8 @@ import com.creditcard.config.JwtService;
 import com.creditcard.dto.LoginRequest;
 import com.creditcard.dto.LoginResponse;
 import com.creditcard.entity.AppUser;
+import com.creditcard.exception.DuplicateResourceException;
+import com.creditcard.exception.InvalidCredentialsException;
 import com.creditcard.repository.AppUserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +31,10 @@ public class AuthController {
 
     @PostMapping("/register")
     public String register(@RequestBody LoginRequest request) {
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new DuplicateResourceException("Username already exists: " + request.getUsername());
+        }
+
         AppUser user = new AppUser();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -40,10 +46,10 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) {
         AppUser user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("Invalid username"));
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw new InvalidCredentialsException("Invalid username or password");
         }
 
         String token = jwtService.generateToken(user.getUsername());
