@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Map;
-
 @Service
 public class CreditScoreService {
 
@@ -20,9 +18,6 @@ public class CreditScoreService {
 
     @Value("${credit-score.api.url:http://localhost:8081/api/credit-score/validate}")
     private String creditScoreUrl;
-
-    @Value("${credit-score.api.name:internal-credit-score-service}")
-    private String creditScoreSource;
 
     public CreditScoreService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
@@ -35,37 +30,22 @@ public class CreditScoreService {
             headers.set(HttpHeaders.AUTHORIZATION, authorizationHeader);
         }
 
-        Map<String, Object> request = Map.of(
-                "applicantId", application.getApplicant().getExternalUserId(),
-                "applicationId", application.getId(),
-                "requestedCreditLimit", application.getRequestedCreditLimit()
-        );
-
         CreditScore creditScore = new CreditScore();
-        creditScore.setSource(creditScoreSource);
+        creditScore.setScoreSource("external-credit-score-service");
 
         try {
             CreditScoreApiResponse response = restTemplate.postForObject(
                     creditScoreUrl,
-                    new HttpEntity<>(request, headers),
+                    new HttpEntity<>(application.getId(), headers),
                     CreditScoreApiResponse.class
             );
-            creditScore.setSuccessful(response != null);
             if (response != null) {
-                creditScore.setScoreValue(response.getCreditScore());
-                creditScore.setResponseMessage(response.getMessage());
-            } else {
-                creditScore.setResponseMessage("Credit score service returned an empty response");
+                creditScore.setCreditScore(response.getCreditScore());
             }
         } catch (RestClientException exception) {
-            creditScore.setSuccessful(false);
-            creditScore.setResponseMessage(exception.getMessage());
+            creditScore.setCreditScore(null);
         }
 
-        application.setStatus(creditScore.isSuccessful()
-                ? com.creditcard.entity.ApplicationStatus.UNDER_REVIEW
-                : com.creditcard.entity.ApplicationStatus.CREDIT_CHECK_PENDING);
-        application.setCreditScore(creditScore);
         return creditScore;
     }
 }
