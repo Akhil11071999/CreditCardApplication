@@ -18,13 +18,16 @@ public class ApplicationService {
     private final ApplicantRepository applicantRepository;
     private final CreditCardApplicationRepository applicationRepository;
     private final CreditScoreService creditScoreService;
+    private final OutboxService outboxService;
 
     public ApplicationService(ApplicantRepository applicantRepository,
                               CreditCardApplicationRepository applicationRepository,
-                              CreditScoreService creditScoreService) {
+                              CreditScoreService creditScoreService,
+                              OutboxService outboxService) {
         this.applicantRepository = applicantRepository;
         this.applicationRepository = applicationRepository;
         this.creditScoreService = creditScoreService;
+        this.outboxService = outboxService;
     }
 
     @Transactional
@@ -76,6 +79,9 @@ public class ApplicationService {
         CreditCardApplication savedApplication = savedApplicant.getApplications().get(savedApplicant.getApplications().size() - 1);
 
         creditScoreService.validate(savedApplication, authorizationHeader);
-        return applicationRepository.save(savedApplication);
+        savedApplication = applicationRepository.save(savedApplication);
+        outboxService.enqueue("APPLICATION_SUBMITTED", savedApplicant.getExternalUserId(),
+                null, savedApplication.getId(), savedApplication.getStatus().name());
+        return savedApplication;
     }
 }

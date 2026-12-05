@@ -36,6 +36,7 @@ public class CustomerService {
     private final ApplicationDetailsRepository applicationRepository;
     private final CreditCardDetailsRepository creditCardRepository;
     private final UserEventRepository userEventRepository;
+    private final OutboxService outboxService;
     private final SecureRandom random = new SecureRandom();
 
     public CustomerService(CustomerRepository customerRepository,
@@ -44,7 +45,8 @@ public class CustomerService {
                            CreditScoreRepository creditScoreRepository,
                            ApplicationDetailsRepository applicationRepository,
                            CreditCardDetailsRepository creditCardRepository,
-                           UserEventRepository userEventRepository) {
+                           UserEventRepository userEventRepository,
+                           OutboxService outboxService) {
         this.customerRepository = customerRepository;
         this.employmentRepository = employmentRepository;
         this.identityDocumentRepository = identityDocumentRepository;
@@ -52,6 +54,7 @@ public class CustomerService {
         this.applicationRepository = applicationRepository;
         this.creditCardRepository = creditCardRepository;
         this.userEventRepository = userEventRepository;
+        this.outboxService = outboxService;
     }
 
     @Transactional
@@ -119,6 +122,8 @@ public class CustomerService {
         event.setUserName(customer.getFirstName() + customer.getLastName());
         event.setApplicationStatus(application.getApplicationStatus());
         userEventRepository.save(event);
+        outboxService.enqueue("CUSTOMER_REGISTERED", customer.getId().toString(), customer.getId(),
+                application.getApplicationId(), application.getApplicationStatus());
 
         CustomerCreateResponse response = new CustomerCreateResponse();
         response.setCustomerId(customer.getId());
@@ -180,6 +185,8 @@ public class CustomerService {
         application.setApplicationStatus("APPROVED");
         application.setDmLastUp(LocalDateTime.now());
         applicationRepository.save(application);
+        outboxService.enqueue("APPLICATION_STATUS_CHANGED", customer.getId().toString(), customer.getId(),
+                application.getApplicationId(), application.getApplicationStatus());
 
         ActivateCardResponse response = new ActivateCardResponse();
         response.setCardNumber(card.getCardNumber());
